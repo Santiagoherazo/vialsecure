@@ -164,6 +164,15 @@ del Código, RPC `cameras_nearby` autenticado devolviendo 60 puntos y rechazo a 
 con subida y descarga pública de prueba; `apk_releases` rechaza a `anon` con 401. Usuarios temporales
 creados y eliminados en las pruebas.
 
+**APK publicado en Supabase (2026-12-17):** versión **1.0.6 (build 1006)**, `vialsecure-1006.apk`, **45.307.511 bytes**
+(~43,2 MiB), SHA-256 `9b48fe7160fe40abb77e807be8f669f594ad86737bb0812be63ad562073f5285`, descargable en
+<https://nqrgihblkwzejldgehqm.supabase.co/storage/v1/object/public/apk/vialsecure-1006.apk>. La consulta autenticada
+a `apk_releases` devuelve esa versión. El APK se compila solo para `arm64-v8a` porque el plan gratuito de Supabase
+limita cada archivo a 50 MB (el build con dos ABI pesaba 67 MB y Storage respondió 413). Desinstalada la app local
+1.0.0 del Vivo V2109 e instalada esta versión publicada (misma firma debug de Expo); la app abre en la pantalla de
+inicio de sesión sin fallos. Queda pendiente probar en el teléfono el flujo completo de una actualización a un
+`versionCode` mayor.
+
 **Verificado en web (2026-12-17):** export estático con `npx expo export --platform web`, login real
 contra Supabase nube, mapa con los 60 puntos y ficha al tocar un marcador en Chromium (Playwright),
 tanto en local como en <https://vialsecure-one.vercel.app> (usuario temporal creado y eliminado). El proyecto anterior en el equipo `maisonpastrana` fue eliminado.
