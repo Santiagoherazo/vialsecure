@@ -1,10 +1,7 @@
-import {
-  Camera as MapCamera, GeoJSONSource, Images, Layer, Map as MapView, UserLocation, type CameraRef,
-} from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Callout, Chip, FloatingButton, Icon, Notice, SheetHandle, Title } from '../../components/ui';
 import { getCameras } from '../../features/alerts/cameras';
@@ -15,10 +12,9 @@ import { CameraSheet } from '../../features/map/CameraSheet';
 import { countByKind, filterCameras, MapFilter, toGeoJSON } from '../../features/map/cameraInfo';
 import { DrivePanel } from '../../features/map/DrivePanel';
 import { IdlePanel } from '../../features/map/IdlePanel';
-import { MAP_STYLE_URL } from '../../lib/mapStyle';
+import MapCanvas from '../../features/map/MapCanvas';
+import { MEDELLIN, type MapCanvasHandle } from '../../features/map/mapTypes';
 import { elevation, radius, space, type, useTheme } from '../../lib/theme';
-
-const MEDELLIN = { lat: 6.2442, lng: -75.5812 };
 const VOTE_RADIUS_M = 150;
 
 const FILTERS: { value: MapFilter; label: string }[] = [
@@ -40,7 +36,7 @@ type NoticeMsg = { tone: 'info' | 'warn'; text: string };
 export default function Mapa() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const camera = useRef<CameraRef>(null);
+  const mapCanvas = useRef<MapCanvasHandle>(null);
   const [center, setCenter] = useState(MEDELLIN);
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [filter, setFilter] = useState<MapFilter>('todos');
@@ -70,7 +66,7 @@ export default function Mapa() {
         }
       } catch { /* se usa el centro de Medellín */ }
       setCenter(start);
-      camera.current?.easeTo({ center: [start.lng, start.lat], zoom: 14, duration: 600 });
+      mapCanvas.current?.easeTo({ center: [start.lng, start.lat], zoom: 14, duration: 600 });
       setCameras(await getCameras(start));
     })();
   }, []);
@@ -81,7 +77,7 @@ export default function Mapa() {
   // En conducción, el mapa sigue al vehículo
   useEffect(() => {
     if (!drive.active || !drive.fix) return;
-    camera.current?.easeTo({
+    mapCanvas.current?.easeTo({
       center: [drive.fix.lng, drive.fix.lat], bearing: drive.fix.heading ?? 0, zoom: 16.5, duration: 700,
     });
   }, [drive.active, drive.fix]);
@@ -156,7 +152,7 @@ export default function Mapa() {
   }
 
   function recenter() {
-    camera.current?.easeTo({ center: [here.lng, here.lat], zoom: 15, duration: 400 });
+    mapCanvas.current?.easeTo({ center: [here.lng, here.lat], zoom: 15, duration: 400 });
   }
 
   const stage = drive.banner?.stage;
@@ -168,26 +164,12 @@ export default function Mapa() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <MapView style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE_URL} logo={false} compass={false} attribution
-        attributionPosition={{ bottom: sheetHeight + 8, left: 8 }} onPress={() => setSelectedId(null)}>
-        <MapCamera ref={camera} initialViewState={{ center: [MEDELLIN.lng, MEDELLIN.lat], zoom: 12 }} />
-        <Images images={ICON_IMAGES} />
-        <UserLocation animated heading />
-        <GeoJSONSource id="puntos" data={geojson}
-          onPress={(e) => {
-            const id = e.nativeEvent.features[0]?.properties?.id;
-            if (id && !drive.active) { e.stopPropagation(); setSelectedId(String(id)); setReporting(false); setNotice(null); }
-          }}>
-          <Layer id="puntos-halo" type="circle" filter={['==', ['get', 'id'], selectedId ?? '']}
-            paint={{ 'circle-radius': 26, 'circle-color': t.brand, 'circle-opacity': 0.22 }} />
-          <Layer id="puntos-iconos" type="symbol"
-            layout={{
-              'icon-image': ['get', 'icon'],
-              'icon-size': ['case', ['==', ['get', 'id'], selectedId ?? ''], 1.25, 1],
-              'icon-allow-overlap': true, 'icon-ignore-placement': true,
-            }} />
-        </GeoJSONSource>
-      </MapView>
+      <MapCanvas ref={mapCanvas} data={geojson} selectedId={selectedId} iconImages={ICON_IMAGES}
+        accentColor={t.brand} attributionBottom={sheetHeight + 8}
+        onSelect={(id) => {
+          if (!drive.active) { setSelectedId(id); setReporting(false); setNotice(null); }
+        }}
+        onDismiss={() => setSelectedId(null)} />
 
       {/* Parte superior: estado, filtros y botones flotantes */}
       <View pointerEvents="box-none" style={{
