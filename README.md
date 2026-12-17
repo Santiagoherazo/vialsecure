@@ -1,6 +1,6 @@
-# Copiloto Vial — mapa de fotodetección, asistente y Código de Tránsito
+# VialSecure — mapa de fotodetección, asistente y Código de Tránsito
 
-**Copiloto Vial** es el nombre del proyecto (internamente, Conductor v3; el paquete y el `slug` siguen
+**VialSecure** es el nombre del proyecto (internamente, Conductor v3; el paquete y el `slug` siguen
 siendo `conductor-app`). App móvil (React Native + Expo) para Medellín. Tres pestañas:
 
 - **Mapa:** íconos de cámara; al tocar uno aparece su ficha (límite, sentido, origen, confirmaciones,
