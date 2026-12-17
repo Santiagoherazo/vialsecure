@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Button, Callout, Field, Icon, LargeTitle, Screen } from '../components/ui';
+import { authErrorMessage } from '../lib/authErrors';
 import { supabase } from '../lib/supabase';
 import { space, useTheme } from '../lib/theme';
 
@@ -10,21 +12,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function submit(mode: 'in' | 'up') {
+  async function submit() {
     if (!email.trim() || password.length < 6) {
       Alert.alert('Revisa tus datos', 'Escribe un correo válido y una contraseña de al menos 6 caracteres.');
       return;
     }
     setBusy(true);
-    const creds = { email: email.trim(), password };
-    const { error, data } = mode === 'in'
-      ? await supabase.auth.signInWithPassword(creds)
-      : await supabase.auth.signUp(creds);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) Alert.alert('No pudimos continuar', error.message);
-    else if (mode === 'up' && !data.session) {
-      Alert.alert('Confirma tu correo', 'Te enviamos un enlace. Ábrelo y vuelve a entrar.');
-    }
+    if (error) Alert.alert('No pudimos entrar', authErrorMessage(error.message));
   }
 
   return (
@@ -47,8 +43,9 @@ export default function Login() {
       <Field label="Contraseña" secureTextEntry autoComplete="password" value={password} onChangeText={setPassword} />
 
       <View style={{ marginTop: space.xxl, gap: space.sm }}>
-        <Button title="Entrar" onPress={() => submit('in')} loading={busy} />
-        <Button title="Crear una cuenta" variant="quiet" onPress={() => submit('up')} disabled={busy} />
+        <Button title="Entrar" onPress={submit} loading={busy} />
+        <Button title="Crear una cuenta" variant="quiet"
+          onPress={() => router.push('/registro')} disabled={busy} />
       </View>
     </Screen>
   );

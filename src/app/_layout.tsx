@@ -27,9 +27,9 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
-    const inLogin = (segments[0] as string | undefined) === 'login';
-    if (!session && !inLogin) router.replace('/login');
-    else if (session && inLogin) router.replace('/');
+    const inAuth = segments[0] === 'login' || segments[0] === 'registro';
+    if (!session && !inAuth) router.replace('/login');
+    else if (session && inAuth) router.replace('/');
   }, [loading, session, segments, router]);
 
   if (loading || !fontsLoaded) {
@@ -49,6 +49,7 @@ function Gate() {
     }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="registro" options={{ title: 'Crear cuenta' }} />
       <Stack.Screen name="codigo/index" options={{ title: 'Código de Tránsito' }} />
       <Stack.Screen name="codigo/[numero]" options={{ title: 'Artículo' }} />
     </Stack>
