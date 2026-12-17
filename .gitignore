@@ -15,3 +15,5 @@ supabase/.branches/
 # Varios
 *.log
 .DS_Store
+.vercel
+.env*
