@@ -39,7 +39,7 @@ jobs:
           fi
           echo "Usando $SDKMANAGER (SDK $SDK_ROOT)"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
 
       - uses: gradle/actions/setup-gradle@v4
 
