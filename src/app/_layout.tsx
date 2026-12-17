@@ -11,6 +11,7 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import '../features/alerts/background';
 import { setupNotifications } from '../features/alerts/notify';
 import { warmUpSpeech } from '../features/alerts/speech';
+import { UpdateProvider } from '../features/update/UpdateProvider';
 import { SessionProvider, useSession } from '../lib/session';
 import { font, useTheme } from '../lib/theme';
 
@@ -66,8 +67,10 @@ export default function RootLayout() {
 
   return (
     <SessionProvider>
-      <StatusBar style="auto" />
-      <Gate />
+      <UpdateProvider>
+        <StatusBar style="auto" />
+        <Gate />
+      </UpdateProvider>
     </SessionProvider>
   );
 }

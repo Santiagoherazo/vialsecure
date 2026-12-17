@@ -2,16 +2,25 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: 'Notas de la versión para mostrar en la app'
+        required: false
+        type: string
+      mandatory:
+        description: 'Marcar la actualización como obligatoria'
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   apk:
-    name: Compilar APK Android
+    name: Compilar y publicar APK Android
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -43,6 +52,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Calcular versión del APK
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          fi
+          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "Versión: $VERSION_NAME (build $VERSION_CODE)"
+
       - name: Instalar dependencias
         run: npm ci --legacy-peer-deps
 
@@ -54,34 +78,67 @@ jobs:
           cd android
           ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
-      - name: Preparar artefactos
+      - name: Preparar APK
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          APK="artifacts/vialsecure-${GITHUB_REF_NAME}.apk"
+          APK="artifacts/vialsecure-${VERSION_CODE}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          cd artifacts
-          sha256sum *.apk > SHA256SUMS.txt
-          ls -lh
+          SIZE=$(stat -c%s "$APK")
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
-      - name: Publicar APK en GitHub Release
+      - name: Publicar APK en Supabase Storage
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NOTES: ${{ inputs.notes }}
+          MANDATORY: ${{ inputs.mandatory }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            TAG="$GITHUB_REF_NAME"
-            TITLE="$TAG"
-            EXTRA=()
-          else
-            TAG="apk-latest"
-            TITLE="VialSecure APK (última compilación)"
-            EXTRA=(--prerelease)
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "Falta el secreto SUPABASE_SERVICE_ROLE_KEY en GitHub Actions." >&2
+            exit 1
           fi
-          NOTES="APK compilado automáticamente desde \`${GITHUB_SHA}\` (${GITHUB_REF_NAME}) el $(date -u +%Y-%m-%dT%H:%M:%SZ)."
-          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" artifacts/* -R "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" artifacts/* -R "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${EXTRA[@]}"
-          fi
+          OBJECT="vialsecure-${VERSION_CODE}.apk"
+          curl -fsS -X POST "$SUPABASE_URL/storage/v1/object/apk/$OBJECT" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "x-upsert: true" \
+            --data-binary "@${APK_PATH}" > /dev/null
+
+          NOTES_FINAL="${NOTES:-Compilación automática de VialSecure (${GITHUB_REF_NAME}, ${GITHUB_SHA::7}).}"
+          MANDATORY_BOOL="false"
+          if [ "${MANDATORY:-false}" = "true" ]; then MANDATORY_BOOL="true"; fi
+          PAYLOAD=$(jq -n \
+            --argjson version_code "$VERSION_CODE" \
+            --arg version_name "$VERSION_NAME" \
+            --arg storage_path "$OBJECT" \
+            --argjson size_bytes "$APK_SIZE" \
+            --arg sha256 "$APK_SHA256" \
+            --arg notes "$NOTES_FINAL" \
+            --argjson mandatory "$MANDATORY_BOOL" \
+            '{version_code:$version_code, version_name:$version_name, storage_path:$storage_path,
+              size_bytes:$size_bytes, sha256:$sha256, notes:$notes, mandatory:$mandatory, active:true}')
+
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/apk_releases?on_conflict=version_code" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=minimal" \
+            -d "$PAYLOAD" > /dev/null
+
+          PUBLIC_URL="$SUPABASE_URL/storage/v1/object/public/apk/$OBJECT"
+          {
+            echo "## VialSecure APK publicado"
+            echo "- Versión: **${VERSION_NAME}** (build ${VERSION_CODE})"
+            echo "- Tamaño: ${APK_SIZE} bytes"
+            echo "- SHA-256: \`${APK_SHA256}\`"
+            echo "- Descarga: ${PUBLIC_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "APK publicado: $PUBLIC_URL"

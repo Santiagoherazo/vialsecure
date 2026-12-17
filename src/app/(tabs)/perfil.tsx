@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, View } from 'react-native';
 import { Avatar, Callout, Caption, Card, Group, Label, ListItem, Screen, Segmented, SwitchItem, Title } from '../../components/ui';
 import { PRESETS, PresetKey, triggerDistance } from '../../features/alerts/engine';
 import { AlertSettings, DEFAULT_SETTINGS, loadSettings, saveSettings } from '../../features/alerts/storage';
+import { useUpdate } from '../../features/update/UpdateProvider';
 import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
-import { space } from '../../lib/theme';
+import { space, useTheme } from '../../lib/theme';
 
 const OPTIONS: { value: PresetKey; label: string }[] = [
   { value: 'temprano', label: 'Más temprano' },
@@ -23,6 +24,8 @@ function describePreset(key: PresetKey, kmh: number) {
 
 export default function Perfil() {
   const { session } = useSession();
+  const appUpdate = useUpdate();
+  const t = useTheme();
   const [settings, setSettings] = useState<AlertSettings>(DEFAULT_SETTINGS);
   const email = session?.user.email ?? 'Conductor';
 
@@ -67,6 +70,12 @@ export default function Perfil() {
       </Group>
 
       <Group title="Sobre la app">
+        {Platform.OS === 'android' ? (
+          <ListItem icon="cloud-download-outline" title="Buscar actualización"
+            subtitle={`Versión ${appUpdate.currentVersionName} (build ${appUpdate.currentBuild})`}
+            trailing={appUpdate.checking ? <ActivityIndicator size="small" color={t.brand} /> : undefined}
+            onPress={() => { void appUpdate.checkForUpdate(true); }} />
+        ) : null}
         <ListItem icon="information-circle" title="Sobre los datos"
           subtitle="Son puntos autorizados; algunos equipos rotan o son móviles, y puede no haber una cámara activa siempre."
           last={false} />

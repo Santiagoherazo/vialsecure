@@ -13,7 +13,7 @@ fi
 run() { if [ "$(id -u)" = "0" ]; then su postgres -c "$*"; else sh -c "$*"; fi; }
 
 run "psql -q -c 'drop database if exists $DB' -c 'create database $DB'" 2>/dev/null
-for f in supabase/tests/00_supabase_stubs.sql supabase/migrations/0001_init.sql supabase/migrations/0002_reportes_y_validacion.sql supabase/migrations/0003_asistente.sql supabase/tests/01_reportes.test.sql supabase/tests/02_asistente.test.sql; do
+for f in supabase/tests/00_supabase_stubs.sql supabase/migrations/0001_init.sql supabase/migrations/0002_reportes_y_validacion.sql supabase/migrations/0003_asistente.sql supabase/migrations/0004_apk_releases.sql supabase/tests/01_reportes.test.sql supabase/tests/02_asistente.test.sql supabase/tests/03_apk.test.sql; do
   echo ">> $f"
   run "$PSQL -f $(pwd)/$f" 2>&1 | grep -E "NOTICE|ERROR|DETAIL|CONTEXT|TODAS|PASARON" | sed -E "s#^psql:[^ ]+ ##; s#NOTICE:  ##" || true
 done
