@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+.env
+.env.*
+!.env.example
+ios/
+android/
+
+# Estado local de Supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# Varios
+*.log
+.DS_Store
