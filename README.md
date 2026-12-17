@@ -21,8 +21,13 @@ Casos, abogados y ayuda urgente están en pausa (código en `archive/`).
 ## Puesta en marcha
 
 **Proyecto en la nube:** `VialSecure` (ref `nqrgihblkwzejldgehqm`, región `us-east-1`) está vinculado con
-`supabase link`. Las migraciones `0001`–`0003` ya están aplicadas y cargan los **60 puntos** y los **169 artículos**
+`supabase link`. Las migraciones `0001`–`0004` ya están aplicadas y cargan los **60 puntos** y los **169 artículos**
 del Código de 2007. El `.env` local apunta a la nube; no cargues `supabase/seed.sql`, que es de prueba.
+
+**Auth en la nube:** el registro tiene la confirmación de correo desactivada (`mailer_autoconfirm=true`) porque
+el SMTP por defecto de Supabase no entrega correos a usuarios externos; así `signUp` devuelve sesión de una vez y
+el trigger crea el perfil. `site_url` apunta a <https://vialsecure-one.vercel.app>. Para exigir confirmación de
+correo haría falta configurar un SMTP propio.
 
 1. Crea un proyecto en Supabase; copia `.env.example` a `.env` (URL y anon key).
 2. En el SQL Editor ejecuta, en orden: `supabase/migrations/0001_init.sql` y `0002_reportes_y_validacion.sql`.
