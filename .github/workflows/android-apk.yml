@@ -76,7 +76,8 @@ jobs:
       - name: Compilar APK release
         run: |
           cd android
-          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          # Solo arm64-v8a: el plan gratuito de Supabase limita cada archivo a 50 MB.
+          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Preparar APK
         run: |
@@ -86,6 +87,11 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
           SIZE=$(stat -c%s "$APK")
           SHA=$(sha256sum "$APK" | awk '{print $1}')
+          LIMIT=$((50 * 1024 * 1024))
+          if [ "$SIZE" -ge "$LIMIT" ]; then
+            echo "El APK pesa $SIZE bytes y el límite de Supabase es $LIMIT bytes." >&2
+            exit 1
+          fi
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
           echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
@@ -105,7 +111,8 @@ jobs:
             exit 1
           fi
           OBJECT="vialsecure-${VERSION_CODE}.apk"
-          curl -fsS -X POST "$SUPABASE_URL/storage/v1/object/apk/$OBJECT" \
+          curl -sS --fail-with-body --retry 3 --retry-delay 5 \
+            -X POST "$SUPABASE_URL/storage/v1/object/apk/$OBJECT" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Content-Type: application/vnd.android.package-archive" \
@@ -126,7 +133,8 @@ jobs:
             '{version_code:$version_code, version_name:$version_name, storage_path:$storage_path,
               size_bytes:$size_bytes, sha256:$sha256, notes:$notes, mandatory:$mandatory, active:true}')
 
-          curl -fsS -X POST "$SUPABASE_URL/rest/v1/apk_releases?on_conflict=version_code" \
+          curl -sS --fail-with-body --retry 3 --retry-delay 5 \
+            -X POST "$SUPABASE_URL/rest/v1/apk_releases?on_conflict=version_code" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json" \

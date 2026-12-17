@@ -33,23 +33,32 @@ del Código de 2007. El `.env` local apunta a la nube; no cargues `supabase/seed
 
 ## Web y APK
 
-- **Web (Vercel):** <https://vialsecure.vercel.app>. El mismo código corre en web con
+- **Web (Vercel):** <https://vialsecure-one.vercel.app> (cuenta personal `herazopsantiago-6389`). El mismo código corre en web con
   `react-native-web` y un mapa MapLibre GL JS (`src/features/map/MapCanvas.web.tsx`); en Android/iOS
   se usa MapLibre Native (`MapCanvas.tsx`). `vercel.json` ejecuta
   `npx expo export --platform web` y publica `dist/` con rewrites SPA. Las variables
   `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` están configuradas en el proyecto
-  de Vercel (`maisonpastrana/vialsecure`).
-- **APK Android:** workflow `.github/workflows/android-apk.yml` (`workflow_dispatch` o tags `v*`).
-  Usa Node 22, JDK 17 y el SDK preinstalado del runner (instala `platforms;android-37.0`,
+  de Vercel (`herazopsantiago-6389s-projects/vialsecure`).
+- **APK Android y autoactualización:** workflow `.github/workflows/android-apk.yml` (`workflow_dispatch`
+  o tags `v*`). Usa Node 22, JDK 17 y el SDK preinstalado del runner (instala `platforms;android-37.0`,
   `build-tools;37.0.0` y `ndk;27.1.12297006`), corre `npm ci --legacy-peer-deps`,
   `npx expo prebuild --platform android --clean --no-install` y
-  `./gradlew :app:assembleRelease` para `arm64-v8a` y `armeabi-v7a`. Publica el APK y su
-  `SHA256SUMS.txt` en la release prerelease `apk-latest` en cada ejecución manual, o en la release
-  del tag en tags `v*` (se usa GitHub Releases porque la cuota de artifacts de Actions está llena).
-  Descarga directa: <https://github.com/Santiagoherazo/vialsecure/releases/tag/apk-latest>. Los secretos
-  `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` están cargados en GitHub Actions.
+  `./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a` (solo `arm64-v8a`: el plan
+  gratuito de Supabase limita cada archivo a 50 MB y un APK con dos ABI pesa ~67 MB). El workflow calcula
+  `versionName`/`versionCode` (vía `app.config.js`), sube el APK al bucket público **`apk`** de
+  Supabase Storage y registra la versión en la tabla **`apk_releases`** (migración `0004`). Usa los
+  secretos `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`
+  en GitHub Actions. El APK se descarga desde
+  `https://nqrgihblkwzejldgehqm.supabase.co/storage/v1/object/public/apk/vialsecure-<versionCode>.apk`.
+
+  La app Android (`src/features/update/`) revisa sola al abrirse (y desde **Perfil → Buscar
+  actualización**), compara el `versionCode` instalado (`expo-application`) contra la última versión
+  activa, descarga el APK con progreso, verifica su **SHA-256** y abre el instalador de Android con
+  `expo-intent-launcher` y el `contentUri` de `expo-file-system` (requiere el permiso
+  `REQUEST_INSTALL_PACKAGES`). Android siempre pide confirmación para instalar el APK.
   El APK release se firma con la keystore de debug de Expo (instalable, pero no apta para Play Store;
-  falta generar una keystore propia).
+  falta generar una keystore propia). La cuota de artifacts de GitHub Actions está llena, por eso se
+  usa Supabase Storage y no `upload-artifact`.
 
 ## Mapa (abierto, sin API key)
 
@@ -140,8 +149,9 @@ Límite conocido: la búsqueda local es por palabras clave, no semántica.
 
 ## Verificación
 
-`npm run typecheck` · `npm test` (**85 pruebas**: motor de alertas, derivación de velocidad/rumbo desde el GPS,
-fichas, importadores, contenido del Código, temas y respuestas del asistente local) · `npm run test:db` (migraciones y reglas de validación/antifraude/búsqueda/
+`npm run typecheck` · `npm test` (**88 pruebas**: motor de alertas, derivación de velocidad/rumbo desde el GPS,
+fichas, importadores, contenido del Código, temas y respuestas del asistente local, y comparación/formato de
+versiones del APK) · `npm run test:db` (migraciones y reglas de validación/antifraude/búsqueda/
 permisos en un PostgreSQL con PostGIS real) · `npm run test:deno` (la variante servidor contra un Supabase falso y
 un Claude simulado; requiere Deno y no la usa la app).
 
@@ -149,13 +159,14 @@ un Claude simulado; requiere Deno y no la usa la app).
 en Postgres real, motor de alertas con simulaciones, asistente local con 76 pruebas y contenido del Código sin
 pies de página ni artículos inexequibles. Varias pruebas se comprobaron rompiendo el código a propósito.
 
-**Verificado en Supabase en la nube (2026-12-17):** migraciones `0001`–`0003`, 60 cámaras oficiales, 169 artículos
-del Código, RPC `cameras_nearby` autenticado devolviendo 60 puntos y rechazo a `anon` con 401. Usuario temporal
-creado y eliminado en la prueba.
+**Verificado en Supabase en la nube (2026-12-17):** migraciones `0001`–`0004`, 60 cámaras oficiales, 169 artículos
+del Código, RPC `cameras_nearby` autenticado devolviendo 60 puntos y rechazo a `anon` con 401. Bucket público `apk`
+con subida y descarga pública de prueba; `apk_releases` rechaza a `anon` con 401. Usuarios temporales
+creados y eliminados en las pruebas.
 
 **Verificado en web (2026-12-17):** export estático con `npx expo export --platform web`, login real
 contra Supabase nube, mapa con los 60 puntos y ficha al tocar un marcador en Chromium (Playwright),
-tanto en local como en <https://vialsecure.vercel.app> (usuario temporal creado y eliminado).
+tanto en local como en <https://vialsecure-one.vercel.app> (usuario temporal creado y eliminado). El proyecto anterior en el equipo `maisonpastrana` fue eliminado.
 `maplibre-gl` está fijado en 5.24.2 para evitar el problema del worker de la v6 en web.
 
 **NO verificado (requiere dispositivo o servicios reales):** el aspecto real en pantalla de esta versión; MapLibre y
