@@ -31,6 +31,26 @@ del Código de 2007. El `.env` local apunta a la nube; no cargues `supabase/seed
 4. `npm install --legacy-peer-deps` y `npx expo run:android`.
    El asistente no necesita servidor ni secretos: usa el Código que viene en la app.
 
+## Web y APK
+
+- **Web (Vercel):** <https://vialsecure.vercel.app>. El mismo código corre en web con
+  `react-native-web` y un mapa MapLibre GL JS (`src/features/map/MapCanvas.web.tsx`); en Android/iOS
+  se usa MapLibre Native (`MapCanvas.tsx`). `vercel.json` ejecuta
+  `npx expo export --platform web` y publica `dist/` con rewrites SPA. Las variables
+  `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` están configuradas en el proyecto
+  de Vercel (`maisonpastrana/vialsecure`).
+- **APK Android:** workflow `.github/workflows/android-apk.yml` (`workflow_dispatch` o tags `v*`).
+  Usa Node 22, JDK 17 y el SDK preinstalado del runner (instala `platforms;android-37.0`,
+  `build-tools;37.0.0` y `ndk;27.1.12297006`), corre `npm ci --legacy-peer-deps`,
+  `npx expo prebuild --platform android --clean --no-install` y
+  `./gradlew :app:assembleRelease` para `arm64-v8a` y `armeabi-v7a`. Publica el APK y su
+  `SHA256SUMS.txt` en la release prerelease `apk-latest` en cada ejecución manual, o en la release
+  del tag en tags `v*` (se usa GitHub Releases porque la cuota de artifacts de Actions está llena).
+  Descarga directa: <https://github.com/Santiagoherazo/vialsecure/releases/tag/apk-latest>. Los secretos
+  `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` están cargados en GitHub Actions.
+  El APK release se firma con la keystore de debug de Expo (instalable, pero no apta para Play Store;
+  falta generar una keystore propia).
+
 ## Mapa (abierto, sin API key)
 
 MapLibre + estilo de **OpenFreeMap** (datos de OpenStreetMap): sin registro, sin API key, sin límites
@@ -132,6 +152,11 @@ pies de página ni artículos inexequibles. Varias pruebas se comprobaron rompie
 **Verificado en Supabase en la nube (2026-12-17):** migraciones `0001`–`0003`, 60 cámaras oficiales, 169 artículos
 del Código, RPC `cameras_nearby` autenticado devolviendo 60 puntos y rechazo a `anon` con 401. Usuario temporal
 creado y eliminado en la prueba.
+
+**Verificado en web (2026-12-17):** export estático con `npx expo export --platform web`, login real
+contra Supabase nube, mapa con los 60 puntos y ficha al tocar un marcador en Chromium (Playwright),
+tanto en local como en <https://vialsecure.vercel.app> (usuario temporal creado y eliminado).
+`maplibre-gl` está fijado en 5.24.2 para evitar el problema del worker de la v6 en web.
 
 **NO verificado (requiere dispositivo o servicios reales):** el aspecto real en pantalla de esta versión; MapLibre y
 la ubicación en segundo plano en teléfonos reales; la voz `es-CO`; la variante servidor con Claude (solo simulada).
