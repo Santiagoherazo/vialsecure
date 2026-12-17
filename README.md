@@ -20,6 +20,10 @@ Casos, abogados y ayuda urgente están en pausa (código en `archive/`).
 
 ## Puesta en marcha
 
+**Proyecto en la nube:** `VialSecure` (ref `nqrgihblkwzejldgehqm`, región `us-east-1`) está vinculado con
+`supabase link`. Las migraciones `0001`–`0003` ya están aplicadas y cargan los **60 puntos** y los **169 artículos**
+del Código de 2007. El `.env` local apunta a la nube; no cargues `supabase/seed.sql`, que es de prueba.
+
 1. Crea un proyecto en Supabase; copia `.env.example` a `.env` (URL y anon key).
 2. En el SQL Editor ejecuta, en orden: `supabase/migrations/0001_init.sql` y `0002_reportes_y_validacion.sql`.
    (`0003_asistente.sql` solo hace falta para la variante servidor, que no está conectada.)
@@ -125,9 +129,12 @@ un Claude simulado; requiere Deno y no la usa la app).
 en Postgres real, motor de alertas con simulaciones, asistente local con 76 pruebas y contenido del Código sin
 pies de página ni artículos inexequibles. Varias pruebas se comprobaron rompiendo el código a propósito.
 
+**Verificado en Supabase en la nube (2026-12-17):** migraciones `0001`–`0003`, 60 cámaras oficiales, 169 artículos
+del Código, RPC `cameras_nearby` autenticado devolviendo 60 puntos y rechazo a `anon` con 401. Usuario temporal
+creado y eliminado en la prueba.
+
 **NO verificado (requiere dispositivo o servicios reales):** el aspecto real en pantalla de esta versión; MapLibre y
-la ubicación en segundo plano en teléfonos reales; la voz `es-CO`; un Supabase real; la variante servidor con Claude
-(solo simulada). La calidad de las respuestas con el texto real del Código queda pendiente de cargarlo.
+la ubicación en segundo plano en teléfonos reales; la voz `es-CO`; la variante servidor con Claude (solo simulada).
 
 ## Pendiente
 
