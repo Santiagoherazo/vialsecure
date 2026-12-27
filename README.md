@@ -1,5 +1,11 @@
 # VialSecure — mapa de fotodetección, asistente y Código de Tránsito
 
+![React Native](https://img.shields.io/badge/React%20Native-Expo-000020?logo=expo&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%C2%B7%20RLS-3ecf8e?logo=supabase&logoColor=white)
+![MapLibre](https://img.shields.io/badge/MapLibre-GL-%23396cb0?logo=maplibre&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 **VialSecure** es el nombre del proyecto (internamente, Conductor v3; el paquete y el `slug` siguen
 siendo `conductor-app`). App móvil (React Native + Expo) para Medellín. Tres pestañas:
 
